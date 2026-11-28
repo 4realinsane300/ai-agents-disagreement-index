@@ -6,6 +6,8 @@ One number per bar. 0 means nobody is arguing. 1 means half the team is long and
 Works with any agents (LLMs, bots, indicators) that can say long, short or nothing. Python + a Pine Script
 version for TradingView. Ships with a built-in check against random timing, so you can test it on your own data.
 
+![ADI terminal: price, six agents' votes and the index (synthetic series, not market data)](assets/adi-terminal.png)
+
 ```
 (demo on synthetic data)
 last 60 bars  ▅▅▅▅▅▅▅▄▂▂▂▃▄▄▅▅▅▅▄▄▃▃▄▃▃▃▃▄▄▄▃▃▃▃▃▃▃▃▃▃▃▄▄▅▄▄▃▃▃▃▃▃▄▄▅▅▅▅▅▅
@@ -13,8 +15,6 @@ now  ADI 0.67  smoothed 0.66  MIXED  consensus -0.33  spread 0.58
 ```
 
 > research tool. paper only. not financial advice. It does not say what to buy or sell.
-
-![ADI: how the index is counted (illustration, not market data)](assets/adi-concept.png)
 
 ## The idea in 20 seconds
 
@@ -34,6 +34,8 @@ ADI = 2 * min(n_long, n_short) / N
 
 An agent that sits out creates no disagreement. Dissent needs two sides. Smoothed ADI is bucketed into
 `calm` (≤ 0.33), `mixed` and `split` (≥ 0.66). Full definition: [docs/DEFINITION.md](docs/DEFINITION.md).
+
+![ADI: how the index is counted (illustration, not market data)](assets/adi-concept.png)
 
 ## Try it (no key, no network)
 
@@ -78,7 +80,7 @@ six rule agents and definitions. It has not been run on TradingView by the autho
 
 ```
 .github/workflows/   CI (pytest on 3.10 to 3.13 + offline demo)
-assets/              adi-concept.png (illustration, not market data)
+assets/              adi-terminal.png, adi-concept.png (illustrations, not market data)
 docs/                DEFINITION, LLM_AGENTS (feeding your own votes), HONESTY (rules and limits)
 examples/            vote template, a tiny hand-made team
 pine/                adi.pine
