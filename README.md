@@ -14,6 +14,8 @@ now  ADI 0.67  smoothed 0.66  MIXED  consensus -0.33  spread 0.58
 
 > research tool. paper only. not financial advice. It does not say what to buy or sell.
 
+![ADI: how the index is counted (illustration, not market data)](assets/adi-concept.png)
+
 ## The idea in 20 seconds
 
 N agents vote on each bar: **+1 long, -1 short, 0 no view.**
@@ -76,6 +78,7 @@ six rule agents and definitions. It has not been run on TradingView by the autho
 
 ```
 .github/workflows/   CI (pytest on 3.10 to 3.13 + offline demo)
+assets/              adi-concept.png (illustration, not market data)
 docs/                DEFINITION, LLM_AGENTS (feeding your own votes), HONESTY (rules and limits)
 examples/            vote template, a tiny hand-made team
 pine/                adi.pine
