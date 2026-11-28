@@ -4,8 +4,7 @@
 
 One number per bar. 0 means nobody is arguing. 1 means half the team is long and half is short.
 Works with any agents (LLMs, bots, indicators) that can say long, short or nothing. Python + a Pine Script
-version for TradingView. Ships with an honest luck test, so you can see whether the number tells you anything
-or is just decoration.
+version for TradingView. Ships with a built-in check against random timing, so you can test it on your own data.
 
 ```
 (demo on synthetic data)
@@ -42,13 +41,13 @@ adi demo                  # synthetic data + six built-in rule agents
 pytest -q
 ```
 
-The demo uses **synthetic data with no edge by construction**, labelled `SYNTHETIC`. The two luck tests
-should say "no evidence" there, and the test suite checks that they rarely do not.
+The demo runs on generated sample data (marked `SYNTHETIC` in the output). To use real prices, pass your own
+file with `--csv`.
 
 ## Use your own agents
 
 ```bash
-adi report  --csv bars.csv --votes votes.csv     # index, sparkline, luck tests
+adi report  --csv bars.csv --votes votes.csv     # index, sparkline, checks
 adi compute --csv bars.csv --votes votes.csv --out adi.csv
 ```
 
@@ -56,7 +55,7 @@ adi compute --csv bars.csv --votes votes.csv --out adi.csv
 `-1 / 0 / 1` (or scores in [-1, 1] with `--band 0.2`). The vote in row *t* must use information from the
 close of bar *t* only: see [docs/LLM_AGENTS.md](docs/LLM_AGENTS.md) for the no-peeking checklist.
 
-## The luck tests (what `adi report` answers)
+## Checking it on your data (what `adi report` answers)
 
 | question | how it is tested |
 |---|---|
@@ -64,8 +63,8 @@ close of bar *t* only: see [docs/LLM_AGENTS.md](docs/LLM_AGENTS.md) for the no-p
 | **Filter:** does "follow the team's consensus but stand aside while split" beat the same rule with random stand-aside windows? | filtered result vs shifted masks (same exposure, wrong timing) |
 
 Rules: signal at the close, trade on the next bar, 2 bps per side, two tests so the threshold is 0.025,
-buckets under 30 bars are not reported, nothing is annualised. Both directions are tested: the detector stays
-quiet on random data and fires on a relationship planted on purpose.
+buckets under 30 bars are not reported, nothing is annualised. The checks themselves are tested: they ignore
+random data and detect a relationship planted on purpose.
 
 ## TradingView
 
