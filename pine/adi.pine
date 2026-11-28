@@ -1,0 +1,85 @@
+//@version=5
+// Agent Disagreement Index (ADI): how split is a team of agents right now?
+// Same definitions as src/agent_disagreement (six plain rule agents, ADI = 2*min(longs, shorts)/N).
+// Research tool. Not financial advice. This file has not been run on TradingView by its author:
+// load it on a chart and compare a few bars against `adi compute` before trusting it.
+indicator("Agent Disagreement Index (ADI)", shorttitle="ADI", overlay=false, precision=2)
+
+fastLen   = input.int(10, "Trend: fast SMA", minval=2)
+slowLen   = input.int(50, "Trend: slow SMA and EMA slope", minval=3)
+rsiLen    = input.int(14, "RSI length", minval=2)
+rsiLo     = input.int(30, "RSI long below", minval=1, maxval=49)
+rsiHi     = input.int(70, "RSI short above", minval=51, maxval=99)
+brkLen    = input.int(20, "Breakout lookback", minval=2)
+momLen    = input.int(20, "Momentum lookback", minval=2)
+bbLen     = input.int(20, "Bollinger length", minval=2)
+bbMult    = input.float(2.0, "Bollinger multiplier", minval=0.5, step=0.1)
+smoothLen = input.int(5, "Smoothing (EMA)", minval=1)
+loThr     = input.float(0.33, "Calm up to", minval=0.0, maxval=1.0, step=0.01)
+hiThr     = input.float(0.66, "Split from", minval=0.0, maxval=1.0, step=0.01)
+
+// ---- indicator series (computed on every bar)
+smaF   = ta.sma(close, fastLen)
+smaS   = ta.sma(close, slowLen)
+rsiV   = ta.rsi(close, rsiLen)
+hh     = ta.highest(high, brkLen)[1]
+ll     = ta.lowest(low, brkLen)[1]
+basis  = ta.sma(close, bbLen)
+dev    = bbMult * ta.stdev(close, bbLen)
+emaS   = ta.ema(close, slowLen)
+
+// ---- agent votes: +1 long, -1 short, 0 no view (decided at the close of this bar)
+// 1 trend
+a1 = bar_index < slowLen - 1 ? 0 : (smaF > smaS ? 1 : -1)
+
+// 2 rsi mean reversion (stateful)
+var int a2 = 0
+if not na(rsiV)
+    if rsiV < rsiLo
+        a2 := 1
+    else if rsiV > rsiHi
+        a2 := -1
+    else if rsiV > 45 and rsiV < 55
+        a2 := 0
+
+// 3 channel breakout (stateful)
+var int a3 = 0
+if not na(hh) and not na(ll)
+    if close > hh
+        a3 := 1
+    else if close < ll
+        a3 := -1
+
+// 4 momentum
+a4 = bar_index < momLen ? 0 : (close > close[momLen] ? 1 : close < close[momLen] ? -1 : 0)
+
+// 5 bollinger fade (stateful)
+var int a5 = 0
+if not na(basis)
+    if close < basis - dev
+        a5 := 1
+    else if close > basis + dev
+        a5 := -1
+    else if (a5 > 0 and close >= basis) or (a5 < 0 and close <= basis)
+        a5 := 0
+
+// 6 EMA slope
+a6 = bar_index < 1 ? 0 : (emaS > emaS[1] ? 1 : emaS < emaS[1] ? -1 : 0)
+
+// ---- index
+nLong  = (a1 == 1 ? 1 : 0) + (a2 == 1 ? 1 : 0) + (a3 == 1 ? 1 : 0) + (a4 == 1 ? 1 : 0) + (a5 == 1 ? 1 : 0) + (a6 == 1 ? 1 : 0)
+nShort = (a1 == -1 ? 1 : 0) + (a2 == -1 ? 1 : 0) + (a3 == -1 ? 1 : 0) + (a4 == -1 ? 1 : 0) + (a5 == -1 ? 1 : 0) + (a6 == -1 ? 1 : 0)
+adiRaw   = 2.0 * math.min(nLong, nShort) / 6.0
+adiSm    = ta.ema(adiRaw, smoothLen)
+consensus = (nLong - nShort) / 6.0
+
+col = adiSm >= hiThr ? color.red : adiSm > loThr ? color.orange : color.green
+plot(adiSm, "ADI (smoothed)", color=col, linewidth=2)
+plot(adiRaw, "ADI (raw)", color=color.new(color.gray, 60), display=display.data_window)
+plot(consensus, "Consensus", color=color.new(color.blue, 50), display=display.data_window)
+hline(loThr, "Calm up to", color=color.new(color.green, 40), linestyle=hline.style_dashed)
+hline(hiThr, "Split from", color=color.new(color.red, 40), linestyle=hline.style_dashed)
+bgcolor(adiSm >= hiThr ? color.new(color.red, 88) : na)
+
+alertcondition(ta.crossover(adiSm, hiThr), "Agents split", "ADI crossed into the split zone: the agents disagree")
+alertcondition(ta.crossunder(adiSm, loThr), "Agents calm", "ADI fell into the calm zone: the agents agree or sit out")
